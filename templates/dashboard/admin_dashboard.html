@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Admin Control Dashboard</h2>
+    <p class="text-muted mb-0">Manage streetlight poles, assign technicians, and verify completed repairs.</p>
+  </div>
+  <div class="d-flex gap-2 mt-2 mt-md-0">
+    <a href="{{ url_for('poles_qr.manage_poles') }}" class="btn btn-primary">Manage Poles</a>
+    <a href="{{ url_for('poles_qr.qr_codes') }}" class="btn btn-outline-dark">QR Codes</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4 text-center">
+  <div class="col-6 col-md">
+    <div class="card shadow-sm p-3 bg-white">
+      <div class="text-muted small">Total Poles</div>
+      <div class="fs-3 fw-bold">{{ total_poles }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="card shadow-sm p-3 bg-white">
+      <div class="text-muted small">Faulty Poles</div>
+      <div class="fs-3 fw-bold text-danger">{{ faulty_poles }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="card shadow-sm p-3 bg-white">
+      <div class="text-muted small">Pending</div>
+      <div class="fs-3 fw-bold text-warning">{{ pending_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="card shadow-sm p-3 bg-white">
+      <div class="text-muted small">Active Work</div>
+      <div class="fs-3 fw-bold text-info">{{ active_work }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md">
+    <div class="card shadow-sm p-3 bg-white">
+      <div class="text-muted small">Resolved</div>
+      <div class="fs-3 fw-bold text-success">{{ resolved_count }}</div>
+    </div>
+  </div>
+</div>
+
+{% if poles is defined and poles %}
+  <div class="card shadow-sm bg-white p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+      <h5 class="fw-bold mb-0">Streetlight Pole Map</h5>
+      <div class="small text-muted">
+        <span class="badge bg-danger me-1">Faulty</span>
+        <span class="badge bg-success">Active</span>
+      </div>
+    </div>
+    <div id="admin-poles-map" class="rounded border" style="height: 280px;"></div>
+  </div>
+{% endif %}
+
+<div class="card shadow-sm bg-white p-4">
+  <h5 class="fw-bold mb-3">All Complaints ({{ complaints|length }})</h5>
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Pole & Area</th>
+            <th>Fault</th>
+            <th>Reports</th>
+            <th>Priority & Status</th>
+            <th>Assign / Verify</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr>
+              <td>
+                <code>{{ c.ticket_code }}</code>
+                <div class="small text-muted">{{ c.citizen_name or "-" }}</div>
+              </td>
+              <td>
+                <strong>{{ c.pole_id }}</strong>
+                <div class="small text-muted">{{ c.area_name or "-" }}</div>
+              </td>
+              <td>
+                <div>{{ c.fault_type }}</div>
+                {% if c.description %}
+                  <div class="small text-muted" style="max-width: 240px; white-space: pre-line;">{{ c.description }}</div>
+                {% endif %}
+                {% if c.fault_photo %}
+                  <a href="{{ url_for('static', filename=c.fault_photo) }}" target="_blank" class="small d-inline-block mt-1">Fault Photo</a>
+                {% endif %}
+                {% if c.repair_photo %}
+                  <a href="{{ url_for('static', filename=c.repair_photo) }}" target="_blank" class="small text-success d-inline-block ms-2 mt-1">Repair Photo</a>
+                {% endif %}
+                {% if c.repair_notes %}
+                  <div class="small text-success mt-1">Tech Note: {{ c.repair_notes }}</div>
+                {% endif %}
+              </td>
+              <td><span class="badge bg-secondary">{{ c.report_count }}</span></td>
+              <td>
+                <span class="badge bg-light text-dark border mb-1">{{ c.priority }}</span><br />
+                <span class="badge bg-info text-dark">{{ c.status }}</span>
+                {% if c.technician_name %}
+                  <div class="small text-muted mt-1">Tech: {{ c.technician_name }}</div>
+                {% endif %}
+              </td>
+              <td style="min-width: 260px;">
+                {% if c.status != 'Resolved' %}
+                  <form method="POST" action="{{ url_for('admin.assign_complaint', complaint_id=c.id) }}" class="row g-1 mb-2">
+                    <div class="col-6">
+                      <select name="technician_id" class="form-select form-select-sm" required>
+                        <option value="">-- Tech --</option>
+                        {% for t in technicians %}
+                          <option value="{{ t.id }}" {% if c.technician_id == t.id %}selected{% endif %}>
+                            {{ t.name }}
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-3">
+                      <select name="priority" class="form-select form-select-sm">
+                        <option value="Normal" {% if c.priority == 'Normal' %}selected{% endif %}>Normal</option>
+                        <option value="High" {% if c.priority == 'High' %}selected{% endif %}>High</option>
+                        <option value="Urgent" {% if c.priority == 'Urgent' %}selected{% endif %}>Urgent</option>
+                      </select>
+                    </div>
+                    <div class="col-3 d-grid">
+                      <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                    </div>
+                  </form>
+
+                  <form method="POST" action="{{ url_for('admin.resolve_complaint', complaint_id=c.id) }}">
+                    <button type="submit" class="btn btn-sm btn-success w-100">Mark Resolved</button>
+                  </form>
+                {% else %}
+                  <span class="badge bg-success">Completed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">No complaints in the system yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if poles is defined and poles %}
+<script>
+  (function () {
+    const mapEl = document.getElementById("admin-poles-map");
+    if (!mapEl || !window.L) return;
+
+    const polePoints = [
+      {% for p in poles %}
+        {% if p.latitude is not none and p.longitude is not none %}
+          {
+            poleId: "{{ p.pole_id }}",
+            area: "{{ p.area_name or '' }}",
+            status: "{{ p.status or 'Active' }}",
+            lat: Number("{{ p.latitude }}"),
+            lon: Number("{{ p.longitude }}")
+          },
+        {% endif %}
+      {% endfor %}
+    ].filter((pt) => !Number.isNaN(pt.lat) && !Number.isNaN(pt.lon));
+
+    if (!polePoints.length) return;
+
+    const map = L.map("admin-poles-map").setView([polePoints[0].lat, polePoints[0].lon], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const bounds = [];
+    polePoints.forEach((pt) => {
+      const isFaulty = pt.status.toLowerCase() === "faulty";
+      const marker = L.circleMarker([pt.lat, pt.lon], {
+        radius: 9,
+        color: isFaulty ? "#b02a37" : "#146c43",
+        fillColor: isFaulty ? "#dc3545" : "#198754",
+        fillOpacity: 0.85,
+        weight: 2
+      }).addTo(map);
+
+      marker.bindPopup(
+        `<strong>${pt.poleId}</strong> (${pt.status})<br>${pt.area}`
+      );
+      bounds.push([pt.lat, pt.lon]);
+    });
+
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [25, 25] });
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Pole QR Codes — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Pole QR Code Cards</h2>
+    <p class="text-muted mb-0">Print or open QR codes for each pole; scanning opens the fault form for that Pole ID.</p>
+  </div>
+  <button type="button" onclick="window.print()" class="btn btn-outline-dark">Print Sheet</button>
+</div>
+
+<div class="row g-3">
+  {% for p in poles %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="card shadow-sm bg-white p-3 text-center h-100">
+        <div class="fw-bold fs-5">{{ p.pole_id }}</div>
+        <div class="small text-muted mb-2">{{ p.area_name }}</div>
+        {% if p.qr_path %}
+          <img
+            src="{{ url_for('static', filename=p.qr_path) }}"
+            alt="QR Code for {{ p.pole_id }}"
+            class="img-fluid mx-auto d-block border rounded p-1 mb-2"
+            style="max-width: 150px;"
+          />
+          <a
+            href="{{ url_for('static', filename=p.qr_path) }}"
+            download="{{ p.pole_id }}_QR.png"
+            class="btn btn-sm btn-outline-primary mt-auto"
+          >
+            Download PNG
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

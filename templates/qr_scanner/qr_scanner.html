@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}QR Scanner — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4 bg-white">
+      <h2 class="fw-bold mb-1">Scan or Enter Pole QR</h2>
+      <p class="text-muted mb-3">
+        Use your camera to scan a pole's QR code, or pick/type a Pole ID to jump straight to the fault form.
+      </p>
+
+      <div class="mb-3">
+        <button type="button" id="start-cam-btn" class="btn btn-outline-primary btn-sm">Start Camera Scan</button>
+        <button type="button" id="stop-cam-btn" class="btn btn-outline-secondary btn-sm">Stop Camera</button>
+        <span id="scan-status" class="small text-muted ms-2">Camera off</span>
+      </div>
+
+      <div class="ratio ratio-4x3 bg-dark rounded overflow-hidden mb-3">
+        <video id="qr-video" playsinline muted class="w-100 h-100" style="object-fit: cover;"></video>
+      </div>
+      <canvas id="qr-canvas" class="d-none"></canvas>
+
+      <form method="POST" class="row g-2">
+        <div class="col-sm-9">
+          <input
+            type="text"
+            id="pole-id-input"
+            name="pole_id"
+            list="scan-pole-list"
+            class="form-control"
+            placeholder="Scanned or entered Pole ID (e.g. SL-001)"
+            required
+          />
+          <datalist id="scan-pole-list">
+            {% for p in poles %}
+              <option value="{{ p.pole_id }}">{{ p.area_name }}</option>
+            {% endfor %}
+          </datalist>
+        </div>
+        <div class="col-sm-3 d-grid">
+          <button type="submit" class="btn btn-primary">Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video = document.getElementById("qr-video");
+  const canvas = document.getElementById("qr-canvas");
+  const statusEl = document.getElementById("scan-status");
+  const poleInput = document.getElementById("pole-id-input");
+  let stream = null;
+  let timerId = null;
+
+  function extractPoleId(rawText) {
+    const match = rawText.match(/pole_id=([A-Za-z0-9_-]+)/i);
+    if (match) return match[1].toUpperCase();
+    return rawText.trim().toUpperCase();
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      statusEl.textContent = "Camera API not available; enter Pole ID below.";
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      video.srcObject = stream;
+      await video.play();
+      statusEl.textContent = "Camera active—point at a QR code or enter Pole ID.";
+
+      const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+      if (detector) {
+        timerId = setInterval(async () => {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+            const barcodes = await detector.detect(canvas);
+            if (barcodes.length > 0 && barcodes[0].rawValue) {
+              poleInput.value = extractPoleId(barcodes[0].rawValue);
+              statusEl.textContent = "QR detected: " + poleInput.value;
+              stopCamera();
+            }
+          }
+        }, 500);
+      } else {
+        statusEl.textContent = "Camera live; use a phone QR scanner or type Pole ID below.";
+      }
+    } catch (err) {
+      statusEl.textContent = "Could not access camera; type or select Pole ID below.";
+    }
+  }
+
+  function stopCamera() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    statusEl.textContent = "Camera stopped.";
+  }
+
+  document.getElementById("start-cam-btn").addEventListener("click", startCamera);
+  document.getElementById("stop-cam-btn").addEventListener("click", stopCamera);
+</script>
+{% endblock %}

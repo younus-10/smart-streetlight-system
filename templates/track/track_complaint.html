@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Track Complaint — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 bg-white mb-4">
+      <h2 class="fw-bold mb-2">Track Complaint</h2>
+      <p class="text-muted mb-3">Enter a ticket code (such as <code>CMP-1001</code>) to check repair progress.</p>
+      <form method="POST" class="row g-2">
+        <div class="col-sm-9">
+          <input
+            type="text"
+            name="ticket_code"
+            class="form-control"
+            value="{{ ticket_code or '' }}"
+            placeholder="Enter Ticket Code (e.g. CMP-1001)"
+            required
+          />
+        </div>
+        <div class="col-sm-3 d-grid">
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+    </div>
+
+    {% if complaint %}
+      <div class="card shadow-sm p-4 bg-white">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+          <div>
+            <h4 class="fw-bold mb-1">Ticket: <code>{{ complaint.ticket_code }}</code></h4>
+            <div class="text-muted small">
+              Pole <strong>{{ complaint.pole_id }}</strong> — {{ complaint.area_name or "Unknown Area" }}
+              {% if complaint.landmark %}({{ complaint.landmark }}){% endif %}
+            </div>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-info text-dark fs-6">{{ complaint.status }}</span>
+            <div class="small text-muted mt-1">Reports on Pole: <strong>{{ complaint.report_count }}</strong></div>
+          </div>
+        </div>
+
+        <div class="mb-3 p-3 bg-light rounded">
+          <div class="small fw-semibold text-muted mb-1">Workflow Stages</div>
+          <div class="d-flex flex-wrap gap-2 small">
+            {% set stages = ['Pending', 'Assigned', 'In Progress', 'Awaiting Verification', 'Resolved'] %}
+            {% for stage in stages %}
+              <span class="badge {% if complaint.status == stage %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ stage }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div><strong>Fault Type:</strong> {{ complaint.fault_type }}</div>
+            <div><strong>Priority:</strong> {{ complaint.priority }}</div>
+            <div><strong>Reported By:</strong> {{ complaint.citizen_name or "Citizen" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div><strong>GPS:</strong> {{ complaint.latitude or "-" }}, {{ complaint.longitude or "-" }}</div>
+            <div><strong>Created:</strong> {{ complaint.created_at }}</div>
+            <div><strong>Updated:</strong> {{ complaint.updated_at }}</div>
+          </div>
+        </div>
+
+        {% if complaint.latitude is not none and complaint.longitude is not none %}
+          <div class="mb-3">
+            <div class="small fw-semibold mb-1">Pole Location Map</div>
+            <div id="pole-map" class="rounded border" style="height: 260px;"></div>
+          </div>
+        {% endif %}
+
+        {% if complaint.description %}
+          <div class="mb-3">
+            <strong>Notes:</strong>
+            <div class="p-2 bg-light rounded small" style="white-space: pre-line;">{{ complaint.description }}</div>
+          </div>
+        {% endif %}
+
+        {% if assignment %}
+          <div class="border-top pt-3 mt-3">
+            <h6 class="fw-bold">Maintenance Assignment</h6>
+            <div><strong>Assigned Technician:</strong> {{ assignment.technician_name or "Assigned" }}</div>
+            {% if assignment.repair_notes %}
+              <div class="mt-1"><strong>Repair Notes:</strong> {{ assignment.repair_notes }}</div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3 mt-2">
+          {% if complaint.fault_photo %}
+            <div class="col-md-6">
+              <div class="small fw-semibold mb-1">Before Repair (Fault Photo)</div>
+              <img src="{{ url_for('static', filename=complaint.fault_photo) }}" alt="Fault Photo" class="img-fluid rounded border" />
+            </div>
+          {% endif %}
+          {% if assignment and assignment.repair_photo %}
+            <div class="col-md-6">
+              <div class="small fw-semibold mb-1">After Repair (Verification Photo)</div>
+              <img src="{{ url_for('static', filename=assignment.repair_photo) }}" alt="Repair Photo" class="img-fluid rounded border" />
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if complaint and complaint.latitude is not none and complaint.longitude is not none %}
+<script>
+  (function () {
+    const lat = Number("{{ complaint.latitude }}");
+    const lon = Number("{{ complaint.longitude }}");
+    if (!Number.isNaN(lat) && !Number.isNaN(lon) && window.L) {
+      const map = L.map("pole-map").setView([lat, lon], 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      L.marker([lat, lon])
+        .addTo(map)
+        .bindPopup("<strong>{{ complaint.pole_id }}</strong><br>{{ complaint.area_name or '' }}")
+        .openPopup();
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}

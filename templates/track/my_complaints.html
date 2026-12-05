@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}My Complaints — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">My Complaints</h2>
+    <p class="text-muted mb-0">All streetlight fault tickets submitted under your account.</p>
+  </div>
+  <a href="{{ url_for('citizen.report_fault') }}" class="btn btn-primary">Report New Fault</a>
+</div>
+
+<div class="card shadow-sm bg-white p-4">
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Pole ID</th>
+            <th>Area</th>
+            <th>Fault Type</th>
+            <th>Reports</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr>
+              <td><code>{{ c.ticket_code }}</code></td>
+              <td><strong>{{ c.pole_id }}</strong></td>
+              <td>{{ c.area_name or "-" }}</td>
+              <td>{{ c.fault_type }}</td>
+              <td><span class="badge bg-secondary">{{ c.report_count }}</span></td>
+              <td><span class="badge bg-light text-dark border">{{ c.priority }}</span></td>
+              <td><span class="badge bg-info text-dark">{{ c.status }}</span></td>
+              <td>
+                <a href="{{ url_for('citizen.track_complaint', ticket_code=c.ticket_code) }}" class="btn btn-sm btn-outline-primary">
+                  Track
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">You haven't submitted any complaints yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

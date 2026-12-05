@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Update Repair — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 bg-white">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h2 class="fw-bold mb-1">Update Repair: <code>{{ task.ticket_code }}</code></h2>
+          <div class="text-muted small">
+            Pole <strong>{{ task.pole_id }}</strong> — {{ task.area_name or "Unknown Area" }}
+            ({{ task.latitude or "-" }}, {{ task.longitude or "-" }})
+          </div>
+        </div>
+        <span class="badge {% if task.status == 'Resolved' %}bg-success{% else %}bg-info text-dark{% endif %} fs-6">
+          {{ task.status }}
+        </span>
+      </div>
+
+      <div class="mb-3 p-3 bg-light rounded small">
+        <div><strong>Fault Type:</strong> {{ task.fault_type }} | <strong>Priority:</strong> {{ task.priority }}</div>
+        {% if task.description %}
+          <div class="mt-1"><strong>Reported Issue:</strong> {{ task.description }}</div>
+        {% endif %}
+      </div>
+
+      {% if task.fault_photo %}
+        <div class="mb-3">
+          <div class="small fw-semibold mb-1">Before Repair (Fault Photo)</div>
+          <img src="{{ url_for('static', filename=task.fault_photo) }}" alt="Fault Photo" class="img-fluid rounded border" style="max-height: 240px;" />
+        </div>
+      {% endif %}
+
+      {% if task.status == 'Resolved' %}
+        <div class="alert alert-success mb-3">
+          This ticket is already <strong>Resolved</strong> and verified. Further repair edits are locked.
+        </div>
+        {% if task.repair_notes %}
+          <div class="mb-3">
+            <div class="small fw-semibold mb-1">Saved Repair Notes</div>
+            <div class="p-3 bg-light rounded small">{{ task.repair_notes }}</div>
+          </div>
+        {% endif %}
+        {% if task.repair_photo %}
+          <div class="mb-4">
+            <div class="small fw-semibold mb-1">After-Repair Photo Proof</div>
+            <img src="{{ url_for('static', filename=task.repair_photo) }}" alt="Repair Photo" class="img-fluid rounded border" style="max-height: 220px;" />
+          </div>
+        {% endif %}
+        <a href="{{ url_for('technician.dashboard') }}" class="btn btn-outline-secondary">Back to Tasks</a>
+      {% else %}
+        <form method="POST" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Update Status</label>
+            <select name="status" class="form-select" required>
+              <option value="In Progress" {% if task.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+              <option value="Awaiting Verification" {% if task.status == 'Awaiting Verification' or task.status == 'Assigned' %}selected{% endif %}>
+                Awaiting Verification (Repair Completed)
+              </option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Repair Notes</label>
+            <textarea name="repair_notes" rows="3" class="form-control" placeholder="Describe what was fixed (bulb, driver, wiring, MCB)...">{{ task.repair_notes or '' }}</textarea>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">After-Repair Photo Proof</label>
+            <input type="file" name="repair_photo" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+            {% if task.repair_photo %}
+              <div class="mt-2">
+                <div class="small text-muted mb-1">Current Repair Photo:</div>
+                <img src="{{ url_for('static', filename=task.repair_photo) }}" alt="Repair Photo" class="img-fluid rounded border" style="max-height: 200px;" />
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">Save Repair Update</button>
+            <a href="{{ url_for('technician.dashboard') }}" class="btn btn-outline-secondary">Back to Tasks</a>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

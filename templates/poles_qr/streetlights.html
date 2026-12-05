@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Streetlight Poles — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Streetlight Poles</h2>
+    <p class="text-muted mb-0">Register poles with GPS coordinates and automatically generate QR codes.</p>
+  </div>
+  <a href="{{ url_for('poles_qr.qr_codes') }}" class="btn btn-outline-primary">View Printable QR Sheet</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4 bg-white">
+      <h5 class="fw-bold mb-3">Add New Pole</h5>
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label">Pole ID</label>
+          <input type="text" name="pole_id" class="form-control" placeholder="e.g. SL-005" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Area Name</label>
+          <input type="text" name="area_name" class="form-control" placeholder="e.g. Market Circle" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Landmark</label>
+          <input type="text" name="landmark" class="form-control" placeholder="e.g. Near Clock Tower" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Latitude</label>
+          <input type="text" name="latitude" class="form-control" placeholder="e.g. 12.4567" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Longitude</label>
+          <input type="text" name="longitude" class="form-control" placeholder="e.g. 75.9562" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Save Pole & Generate QR</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 bg-white">
+      <h5 class="fw-bold mb-3">Registered Poles ({{ poles|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Pole ID</th>
+              <th>Area</th>
+              <th>GPS</th>
+              <th>Status</th>
+              <th>QR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in poles %}
+              <tr>
+                <td><strong>{{ p.pole_id }}</strong></td>
+                <td>
+                  {{ p.area_name }}
+                  {% if p.landmark %}<div class="small text-muted">{{ p.landmark }}</div>{% endif %}
+                </td>
+                <td class="small">{{ p.latitude }}, {{ p.longitude }}</td>
+                <td>
+                  <span class="badge {% if p.status == 'Faulty' %}bg-danger{% else %}bg-success{% endif %}">
+                    {{ p.status }}
+                  </span>
+                </td>
+                <td>
+                  {% if p.qr_path %}
+                    <img src="{{ url_for('static', filename=p.qr_path) }}" alt="QR {{ p.pole_id }}" width="52" height="52" class="border rounded" />
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

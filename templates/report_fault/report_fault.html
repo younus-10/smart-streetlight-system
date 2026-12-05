@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Report Fault — Smart Street Light System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4 bg-white">
+      <h2 class="fw-bold mb-1">Report a Streetlight Fault</h2>
+      <p class="text-muted mb-4">
+        Select a registered pole or type a Pole ID, pick the issue, and optionally attach a photo and GPS location.
+      </p>
+
+      <form method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Pole ID</label>
+          <input
+            type="text"
+            name="pole_id"
+            list="pole-list"
+            class="form-control"
+            value="{{ selected_pole or '' }}"
+            placeholder="e.g. SL-001"
+            required
+          />
+          <datalist id="pole-list">
+            {% for pole in poles %}
+              <option value="{{ pole.pole_id }}">{{ pole.area_name }} ({{ pole.landmark or 'Pole' }})</option>
+            {% endfor %}
+          </datalist>
+          <div class="form-text">Tip: Click the box to pick from existing poles or type a Pole ID directly.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fault Type</label>
+          <select name="fault_type" class="form-select" required>
+            <option value="">-- Select Fault Type --</option>
+            <option value="Light Off">Light Off</option>
+            <option value="Flickering">Flickering</option>
+            <option value="Daytime On">Daytime On</option>
+            <option value="Exposed Wire">Exposed Wire</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Description (Optional)</label>
+          <textarea name="description" rows="3" class="form-control" placeholder="Any extra details about the pole or area..."></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fault Photo (Optional)</label>
+          <input type="file" name="fault_photo" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Latitude</label>
+            <input type="text" id="latitude" name="latitude" class="form-control" placeholder="Auto or pole fallback" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Longitude</label>
+            <input type="text" id="longitude" name="longitude" class="form-control" placeholder="Auto or pole fallback" />
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <button type="button" id="gps-btn" class="btn btn-outline-info btn-sm">Capture Current GPS</button>
+          <span id="gps-status" class="small text-muted ms-2">If skipped, the pole's saved coordinates are used.</span>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Submit Fault Report</button>
+          <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById("gps-btn").addEventListener("click", function () {
+    const statusEl = document.getElementById("gps-status");
+    if (!navigator.geolocation) {
+      statusEl.textContent = "Geolocation not supported in this browser; pole coordinates will be used.";
+      return;
+    }
+    statusEl.textContent = "Fetching GPS coordinates...";
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        document.getElementById("latitude").value = pos.coords.latitude.toFixed(6);
+        document.getElementById("longitude").value = pos.coords.longitude.toFixed(6);
+        statusEl.textContent = "GPS captured.";
+      },
+      function () {
+        statusEl.textContent = "Location permission denied/unavailable; pole coordinates will be used.";
+      }
+    );
+  });
+</script>
+{% endblock %}
