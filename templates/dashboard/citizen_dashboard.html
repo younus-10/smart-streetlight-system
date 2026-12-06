@@ -3,68 +3,67 @@
 {% block title %}Citizen Dashboard — Smart Street Light System{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-  <div>
-    <h2 class="fw-bold mb-1">Citizen Dashboard</h2>
-    <p class="text-muted mb-0">Report streetlight issues and track repair progress.</p>
-  </div>
-  <div class="d-flex gap-2 mt-2 mt-md-0">
-    <a href="{{ url_for('citizen.report_fault') }}" class="btn btn-primary">Report Fault</a>
-    <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline-secondary">My Complaints</a>
-    <a href="{{ url_for('citizen.track_complaint') }}" class="btn btn-outline-dark">Track Ticket</a>
-  </div>
+<div class="p-4 bg-white rounded-3 shadow-sm mb-4">
+  <h1 class="h3 fw-bold mb-1" data-i18n="citizen_dash_title">Citizen Dashboard</h1>
+  <p class="text-muted mb-3" data-i18n="citizen_dash_subtitle">Report streetlight issues and track repair progress.</p>
+  <a href="{{ url_for('citizen.report_fault') }}" class="btn btn-primary me-2" data-i18n="btn_report_fault">Report Fault</a>
+  <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline-secondary me-2" data-i18n="btn_my_complaints">My Complaints</a>
+  <a href="{{ url_for('citizen.track_complaint') }}" class="btn btn-outline-dark" data-i18n="btn_track_ticket">Track Ticket</a>
 </div>
 
-<div class="row g-3 mb-4 text-center">
+<div class="row g-3 text-center mb-4">
   <div class="col-md-4">
-    <div class="card shadow-sm p-3 bg-white">
-      <div class="text-muted small">Total Reports</div>
+    <div class="card shadow-sm p-3">
+      <div class="text-muted small" data-i18n="stat_total_reports">Total Reports</div>
       <div class="fs-2 fw-bold">{{ my_total }}</div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card shadow-sm p-3 bg-white">
-      <div class="text-muted small">Open Reports</div>
+    <div class="card shadow-sm p-3">
+      <div class="text-muted small" data-i18n="stat_open_reports">Open Reports</div>
       <div class="fs-2 fw-bold text-danger">{{ my_open }}</div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card shadow-sm p-3 bg-white">
-      <div class="text-muted small">Resolved Reports</div>
+    <div class="card shadow-sm p-3">
+      <div class="text-muted small" data-i18n="stat_resolved_reports">Resolved Reports</div>
       <div class="fs-2 fw-bold text-success">{{ my_resolved }}</div>
     </div>
   </div>
 </div>
 
-<div class="card shadow-sm bg-white p-4">
-  <h5 class="fw-bold mb-3">Recent Complaints</h5>
+<div class="card shadow-sm p-4">
+  <h2 class="h5 fw-bold mb-3" data-i18n="recent_complaints_title">Recent Complaints</h2>
   {% if recent %}
     <div class="table-responsive">
-      <table class="table table-hover align-middle">
+      <table class="table align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>Ticket</th>
-            <th>Pole ID</th>
-            <th>Area</th>
-            <th>Fault Type</th>
-            <th>Reports</th>
-            <th>Status</th>
-            <th>Track</th>
+            <th data-i18n="col_ticket">Ticket</th>
+            <th data-i18n="col_pole_id">Pole ID</th>
+            <th data-i18n="col_area">Area</th>
+            <th data-i18n="col_fault_type">Fault Type</th>
+            <th data-i18n="col_reports">Reports</th>
+            <th data-i18n="col_status">Status</th>
+            <th data-i18n="col_track">Track</th>
           </tr>
         </thead>
         <tbody>
-          {% for item in recent %}
+          {% for row in recent %}
+            {% set code = row.complaint_id or row.ticket_code %}
             <tr>
-              <td><code>{{ item.ticket_code }}</code></td>
-              <td><strong>{{ item.pole_id }}</strong></td>
-              <td>{{ item.area_name or "-" }}</td>
-              <td>{{ item.fault_type }}</td>
-              <td><span class="badge bg-secondary">{{ item.report_count }}</span></td>
-              <td><span class="badge bg-info text-dark">{{ item.status }}</span></td>
+              <td class="fw-semibold">{{ code }}</td>
+              <td class="fw-bold">{{ row.pole_id }}</td>
+              <td>{{ row.area_name or row.area or '-' }}</td>
+              <td>{{ row.fault_type }}</td>
+              <td><span class="badge bg-secondary">{{ row.report_count }}</span></td>
               <td>
-                <a href="{{ url_for('citizen.track_complaint', ticket_code=item.ticket_code) }}" class="btn btn-sm btn-outline-primary">
-                  View
-                </a>
+                <span class="badge {% if row.status in ['Resolved', 'Closed'] %}bg-success{% elif row.status == 'In Progress' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                  {{ row.status }}
+                </span>
+              </td>
+              <td>
+                <a href="{{ url_for('citizen.track_complaint', ticket_code=code) }}" class="btn btn-sm btn-outline-primary" data-i18n="btn_view">View</a>
               </td>
             </tr>
           {% endfor %}
@@ -72,7 +71,7 @@
       </table>
     </div>
   {% else %}
-    <p class="text-muted mb-0">No complaints submitted yet. Click <strong>Report Fault</strong> to submit your first report.</p>
+    <p class="text-muted mb-0" data-i18n="no_complaints_msg">No complaints reported yet.</p>
   {% endif %}
 </div>
 {% endblock %}

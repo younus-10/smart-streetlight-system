@@ -4,32 +4,32 @@
 
 {% block content %}
 <div class="p-4 p-md-5 bg-white rounded-3 shadow-sm mb-4">
-  <h1 class="fw-bold mb-2">Smart Street Light Fault Reporting & Maintenance</h1>
-  <p class="text-muted mb-4">
+  <h1 class="fw-bold mb-2" data-i18n="hero_title">Smart Street Light Fault Reporting & Maintenance</h1>
+  <p class="text-muted mb-4" data-i18n="hero_subtitle">
     Report faulty streetlights via QR code or Pole ID, group duplicate reports on the same pole,
     and track repairs from assignment to verified completion.
   </p>
-  <a href="{{ url_for('public.login') }}" class="btn btn-primary me-2">Login</a>
-  <a href="{{ url_for('public.register') }}" class="btn btn-outline-secondary me-2">Citizen Register</a>
-  <a href="{{ url_for('public.about') }}" class="btn btn-link">How It Works</a>
+  <a href="{{ url_for('public.login') }}" class="btn btn-primary me-2" data-i18n="btn_login">Login</a>
+  <a href="{{ url_for('public.register') }}" class="btn btn-outline-secondary me-2" data-i18n="btn_citizen_register">Citizen Register</a>
+  <a href="{{ url_for('public.about') }}" class="btn btn-link" data-i18n="link_how">How It Works</a>
 </div>
 
 <div class="row g-3 text-center">
   <div class="col-md-4">
     <div class="card shadow-sm p-3">
-      <div class="text-muted small">Registered Poles</div>
+      <div class="text-muted small" data-i18n="stat_poles">Registered Poles</div>
       <div class="fs-2 fw-bold">{{ total_poles }}</div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card shadow-sm p-3">
-      <div class="text-muted small">Open Complaints</div>
+      <div class="text-muted small" data-i18n="stat_open">Open Complaints</div>
       <div class="fs-2 fw-bold text-danger">{{ open_complaints }}</div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card shadow-sm p-3">
-      <div class="text-muted small">Resolved Complaints</div>
+      <div class="text-muted small" data-i18n="stat_resolved">Resolved Complaints</div>
       <div class="fs-2 fw-bold text-success">{{ resolved_complaints }}</div>
     </div>
   </div>

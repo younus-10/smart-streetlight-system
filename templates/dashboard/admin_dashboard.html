@@ -2,15 +2,25 @@
 
 {% block title %}Admin Dashboard — Smart Street Light System{% endblock %}
 
+{% block head_extra %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  crossorigin=""
+/>
+{% endblock %}
+
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
   <div>
     <h2 class="fw-bold mb-1">Admin Control Dashboard</h2>
     <p class="text-muted mb-0">Manage streetlight poles, assign technicians, and verify completed repairs.</p>
   </div>
-  <div class="d-flex gap-2 mt-2 mt-md-0">
-    <a href="{{ url_for('poles_qr.manage_poles') }}" class="btn btn-primary">Manage Poles</a>
-    <a href="{{ url_for('poles_qr.qr_codes') }}" class="btn btn-outline-dark">QR Codes</a>
+  <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+    <a href="{{ url_for('poles_qr.manage_poles') }}" class="btn btn-primary text-nowrap">Manage Poles</a>
+    <a href="{{ url_for('poles_qr.qr_codes') }}" class="btn btn-outline-info text-nowrap">QR Codes</a>
+    <a href="{{ url_for('admin.export_csv') }}" class="btn btn-outline-success text-nowrap">Export CSV</a>
+    <a href="{{ url_for('admin.export_pdf') }}" class="btn btn-outline-secondary text-nowrap">Export PDF</a>
   </div>
 </div>
 
@@ -67,27 +77,27 @@
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Ticket</th>
-            <th>Pole & Area</th>
-            <th>Fault</th>
-            <th>Reports</th>
-            <th>Priority & Status</th>
-            <th>Assign / Verify</th>
+            <th class="text-nowrap">Ticket</th>
+            <th class="text-nowrap">Pole &amp; Area</th>
+            <th class="text-nowrap">Fault</th>
+            <th class="text-nowrap">Reports</th>
+            <th class="text-nowrap">Priority &amp; Status</th>
+            <th class="text-nowrap">Assign / Verify</th>
           </tr>
         </thead>
         <tbody>
           {% for c in complaints %}
             <tr>
-              <td>
-                <code>{{ c.ticket_code }}</code>
+              <td class="text-nowrap">
+                <code>{{ c.ticket_code or c.complaint_id }}</code>
                 <div class="small text-muted">{{ c.citizen_name or "-" }}</div>
               </td>
-              <td>
+              <td class="text-nowrap">
                 <strong>{{ c.pole_id }}</strong>
                 <div class="small text-muted">{{ c.area_name or "-" }}</div>
               </td>
               <td>
-                <div>{{ c.fault_type }}</div>
+                <div class="fw-semibold">{{ c.fault_type }}</div>
                 {% if c.description %}
                   <div class="small text-muted" style="max-width: 240px; white-space: pre-line;">{{ c.description }}</div>
                 {% endif %}
@@ -101,16 +111,18 @@
                   <div class="small text-success mt-1">Tech Note: {{ c.repair_notes }}</div>
                 {% endif %}
               </td>
-              <td><span class="badge bg-secondary">{{ c.report_count }}</span></td>
-              <td>
+              <td class="text-nowrap"><span class="badge bg-secondary">{{ c.report_count }}</span></td>
+              <td class="text-nowrap">
                 <span class="badge bg-light text-dark border mb-1">{{ c.priority }}</span><br />
-                <span class="badge bg-info text-dark">{{ c.status }}</span>
+                <span class="badge {% if c.status in ['Resolved', 'Closed'] %}bg-success{% elif c.status == 'In Progress' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                  {{ c.status }}
+                </span>
                 {% if c.technician_name %}
                   <div class="small text-muted mt-1">Tech: {{ c.technician_name }}</div>
                 {% endif %}
               </td>
-              <td style="min-width: 260px;">
-                {% if c.status != 'Resolved' %}
+              <td style="min-width: 280px;">
+                {% if c.status not in ['Resolved', 'Closed'] %}
                   <form method="POST" action="{{ url_for('admin.assign_complaint', complaint_id=c.id) }}" class="row g-1 mb-2">
                     <div class="col-6">
                       <select name="technician_id" class="form-select form-select-sm" required>
@@ -125,17 +137,19 @@
                     <div class="col-3">
                       <select name="priority" class="form-select form-select-sm">
                         <option value="Normal" {% if c.priority == 'Normal' %}selected{% endif %}>Normal</option>
+                        <option value="Medium" {% if c.priority == 'Medium' %}selected{% endif %}>Medium</option>
                         <option value="High" {% if c.priority == 'High' %}selected{% endif %}>High</option>
+                        <option value="Critical" {% if c.priority == 'Critical' %}selected{% endif %}>Critical</option>
                         <option value="Urgent" {% if c.priority == 'Urgent' %}selected{% endif %}>Urgent</option>
                       </select>
                     </div>
                     <div class="col-3 d-grid">
-                      <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                      <button type="submit" class="btn btn-sm btn-primary text-nowrap">Assign</button>
                     </div>
                   </form>
 
                   <form method="POST" action="{{ url_for('admin.resolve_complaint', complaint_id=c.id) }}">
-                    <button type="submit" class="btn btn-sm btn-success w-100">Mark Resolved</button>
+                    <button type="submit" class="btn btn-sm btn-success w-100 text-nowrap">Mark Resolved</button>
                   </form>
                 {% else %}
                   <span class="badge bg-success">Completed</span>
@@ -152,7 +166,11 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block scripts_extra %}
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  crossorigin=""
+></script>
 {% if poles is defined and poles %}
 <script>
   (function () {
@@ -200,6 +218,8 @@
     if (bounds.length > 1) {
       map.fitBounds(bounds, { padding: [25, 25] });
     }
+
+    setTimeout(() => map.invalidateSize(), 150);
   })();
 </script>
 {% endif %}

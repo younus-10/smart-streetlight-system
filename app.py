@@ -14,7 +14,7 @@ def create_app():
     app.config.from_object(Config)
 
     # Create SQLite tables and insert starter demo rows if empty
-    init_db()
+    init_db(app.config.get("DATABASE_PATH", Config.DATABASE_PATH))
 
     # Register route blueprints
     app.register_blueprint(public_bp)

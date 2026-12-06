@@ -3,29 +3,192 @@
 {% block title %}Login — Smart Street Light System{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <div class="card shadow-sm p-4 bg-white">
-      <h3 class="fw-bold mb-3">Login</h3>
-      <form method="POST">
-        <div class="mb-3">
-          <label class="form-label">Email</label>
-          <input type="email" name="email" class="form-control" required />
+<div class="row justify-content-center align-items-center py-3 py-md-4">
+  <div class="col-xl-10 col-lg-11">
+    <div class="card border-0 shadow-lg overflow-hidden rounded-4">
+      <div class="row g-0">
+
+        <!-- Left Civic / Humanistic Welcome Panel -->
+        <div
+          class="col-lg-6 p-4 p-md-5 text-white d-flex flex-column justify-content-between"
+          style="background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 58%, #0284c7 100%);"
+        >
+          <div>
+            <span class="badge rounded-pill bg-warning text-dark fw-semibold px-3 py-2 mb-3">
+              Community Streetlight Care
+            </span>
+            <h2 class="fw-bold display-6 mb-3" style="line-height: 1.2;">
+              Brighter, Safer Streets Start With One Scan.
+            </h2>
+            <p class="text-white-50 mb-4 fs-6">
+              Helping citizens, field technicians, and civic teams work together to keep every neighborhood lane well-lit at night.
+            </p>
+
+            <div class="d-flex flex-column gap-3 mt-4">
+              <div class="d-flex align-items-start gap-3">
+                <div class="rounded-3 bg-white bg-opacity-10 p-2 flex-shrink-0">
+                  <svg width="22" height="22" fill="none" stroke="#facc15" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M8 12h8M12 8v8"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="fw-semibold">Instant QR Pole Reporting</div>
+                  <div class="small text-white-50">Scan any pole QR code to auto-fill location and report issues in seconds.</div>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-start gap-3">
+                <div class="rounded-3 bg-white bg-opacity-10 p-2 flex-shrink-0">
+                  <svg width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="fw-semibold">Transparent Repair Proof</div>
+                  <div class="small text-white-50">Track every ticket from technician assignment to verified photo completion.</div>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-start gap-3">
+                <div class="rounded-3 bg-white bg-opacity-10 p-2 flex-shrink-0">
+                  <svg width="22" height="22" fill="none" stroke="#4ade80" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="fw-semibold">Bilingual Citizen Access</div>
+                  <div class="small text-white-50">Switch anytime between English and ಕನ್ನಡ across every screen.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 mt-4 border-top border-white border-opacity-10 small text-white-50">
+            Smart Street Light Fault Reporting & Maintenance Management System
+          </div>
         </div>
-        <div class="mb-3">
-          <label class="form-label">Password</label>
-          <input type="password" name="password" class="form-control" required />
+
+        <!-- Right Sign-In Form Panel -->
+        <div class="col-lg-6 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
+          <div class="mb-4">
+            <h3 class="fw-bold mb-1">Welcome Back</h3>
+            <p class="text-muted mb-0">Sign in to report faults, manage poles, or update field repairs.</p>
+          </div>
+
+          <form method="POST" id="loginForm">
+            <div class="mb-3">
+              <label for="loginEmail" class="form-label fw-semibold">Email Address</label>
+              <input
+                id="loginEmail"
+                type="email"
+                name="email"
+                class="form-control form-control-lg"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <label for="loginPassword" class="form-label fw-semibold mb-1">Password</label>
+              </div>
+              <div class="input-group input-group-lg">
+                <input
+                  id="loginPassword"
+                  type="password"
+                  name="password"
+                  class="form-control"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary fs-6"
+                  id="togglePasswordBtn"
+                  aria-label="Toggle password visibility"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold shadow-sm mt-2">
+              Sign In
+            </button>
+          </form>
+
+          <div class="text-center mt-3 small text-muted">
+            New citizen in the neighborhood?
+            <a href="/register" class="fw-semibold text-decoration-none">Create a Citizen Account</a>
+          </div>
+
+          <!-- One-Click Demo Quick-Fill Box -->
+          <div class="mt-4 p-3 rounded-3 bg-light border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-bold text-dark">Quick Demo Access (1-Click Fill)</span>
+              <span class="badge bg-secondary-subtle text-secondary">Starter Roles</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary demo-fill-btn"
+                data-email="citizen@streetlight.local"
+                data-pass="Citizen@123"
+              >
+                Citizen Demo
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-success demo-fill-btn"
+                data-email="tech1@streetlight.local"
+                data-pass="Tech@123"
+              >
+                Technician Demo
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-dark demo-fill-btn"
+                data-email="admin@streetlight.local"
+                data-pass="Admin@123"
+              >
+                Admin Demo
+              </button>
+            </div>
+            <div class="mt-2 small text-muted" style="font-size: 0.78rem;">
+              Admin: <code>admin@streetlight.local</code> / <code>Admin@123</code><br />
+              Tech: <code>tech1@streetlight.local</code> / <code>Tech@123</code> &bull;
+              Citizen: <code>citizen@streetlight.local</code> / <code>Citizen@123</code>
+            </div>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary w-100">Sign In</button>
-      </form>
-      <hr />
-      <div class="small text-muted">
-        <strong>Demo Accounts (from database.py):</strong><br />
-        Admin: <code>admin@streetlight.local</code> / <code>Admin@123</code><br />
-        Tech: <code>tech1@streetlight.local</code> / <code>Tech@123</code><br />
-        Citizen: <code>citizen@streetlight.local</code> / <code>Citizen@123</code>
+
       </div>
     </div>
   </div>
 </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const emailInput = document.getElementById("loginEmail");
+    const passInput = document.getElementById("loginPassword");
+    const toggleBtn = document.getElementById("togglePasswordBtn");
+
+    if (toggleBtn && passInput) {
+      toggleBtn.addEventListener("click", () => {
+        const isPassword = passInput.type === "password";
+        passInput.type = isPassword ? "text" : "password";
+        toggleBtn.textContent = isPassword ? "Hide" : "Show";
+      });
+    }
+
+    document.querySelectorAll(".demo-fill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (emailInput) emailInput.value = btn.getAttribute("data-email") || "";
+        if (passInput) passInput.value = btn.getAttribute("data-pass") || "";
+      });
+    });
+  });
+</script>
 {% endblock %}

@@ -27,6 +27,8 @@ def login_required(view_func):
 
 def role_required(*allowed_roles):
     """Allow access only if the logged-in user's role matches allowed_roles."""
+    normalized_allowed = {r.strip().lower() for r in allowed_roles}
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped_view(*args, **kwargs):
@@ -34,12 +36,12 @@ def role_required(*allowed_roles):
                 flash("Please log in first to continue.", "warning")
                 return redirect(url_for("public.login"))
 
-            user_role = session.get("role")
-            if user_role not in allowed_roles:
+            user_role = (session.get("role") or "").strip().lower()
+            if user_role not in normalized_allowed:
                 flash("You do not have permission to access that page.", "danger")
-                if user_role == "Admin":
+                if user_role == "admin":
                     return redirect(url_for("admin.dashboard"))
-                if user_role == "Technician":
+                if user_role == "technician":
                     return redirect(url_for("technician.dashboard"))
                 return redirect(url_for("citizen.dashboard"))
 

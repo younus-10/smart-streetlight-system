@@ -1,66 +1,200 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}Smart Street Light System{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem("app_theme") || "light";
+      const activeTheme = savedTheme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-bs-theme", activeTheme);
+    })();
+  </script>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M22 52V22a8 8 0 018-8h14' fill='none' stroke='%23cbd5e1' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M38 14h11l-2.5 6h-6z' fill='%23facc15'/%3E%3Cpath d='M38 22L32 40h22L48 22z' fill='%23fef08a' opacity='0.45'/%3E%3Ccircle cx='43.5' cy='21' r='3.5' fill='%23facc15'/%3E%3C/svg%3E"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --app-bg: #f1f5f9;
+    }
+
+    html[data-bs-theme="dark"] {
+      --app-bg: #0b1120;
+      --bs-body-bg: #0b1120;
+      --bs-body-color: #e2e8f0;
+      --bs-card-bg: #111827;
+      --bs-border-color: #1e293b;
+    }
+
+    body.app-body {
+      background-color: var(--app-bg);
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    html[data-bs-theme="dark"] body.app-body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+
+    html[data-bs-theme="dark"] .card,
+    html[data-bs-theme="dark"] .bg-white {
+      background-color: #111827 !important;
+      color: #e2e8f0 !important;
+      border-color: #1e293b !important;
+    }
+
+    html[data-bs-theme="dark"] .bg-light {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+
+    html[data-bs-theme="dark"] .text-dark {
+      color: #f8fafc !important;
+    }
+
+    html[data-bs-theme="dark"] .text-muted {
+      color: #94a3b8 !important;
+    }
+
+    html[data-bs-theme="dark"] .table {
+      --bs-table-bg: #111827;
+      --bs-table-color: #e2e8f0;
+      --bs-table-border-color: #1e293b;
+      --bs-table-striped-bg: #162032;
+      --bs-table-hover-bg: #1e293b;
+    }
+
+    html[data-bs-theme="dark"] .form-control,
+    html[data-bs-theme="dark"] .form-select {
+      background-color: #0f172a;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+
+    html[data-bs-theme="dark"] .form-control:focus,
+    html[data-bs-theme="dark"] .form-select:focus {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.2);
+    }
+
+    html[data-bs-theme="dark"] .form-control::placeholder {
+      color: #64748b;
+    }
+  </style>
+  {% block head_extra %}{% endblock %}
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<body class="app-body">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary border-opacity-25 shadow-sm mb-4">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="{{ url_for('public.index') }}">Smart Street Light</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{{ url_for('public.index') }}">
+        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#1e293b" stroke="#334155" stroke-width="2" />
+          <path d="M22 52V22a8 8 0 018-8h14" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M38 14h11l-2.5 6h-6z" fill="#facc15" />
+          <path d="M38 22L32 40h22L48 22z" fill="url(#beamGrad)" />
+          <circle cx="43.5" cy="21" r="3.5" fill="#fef08a" />
+          <defs>
+            <linearGradient id="beamGrad" x1="43" y1="22" x2="43" y2="40" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#facc15" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#facc15" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span data-i18n="brand_title">Smart Street Light</span>
+      </a>
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#mainNavbar"
+        aria-controls="mainNavbar"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('public.index') }}">Home</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('public.about') }}">About</a>
-          </li>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
           {% if current_user %}
-            {% if current_user.role == 'Citizen' %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('citizen.dashboard') }}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('citizen.report_fault') }}">Report Fault</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('poles_qr.qr_scanner') }}">Scan QR</a></li>
-            {% elif current_user.role == 'Admin' %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('poles_qr.manage_poles') }}">Poles</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('poles_qr.qr_codes') }}">QR Codes</a></li>
-            {% elif current_user.role == 'Technician' %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('technician.dashboard') }}">Dashboard</a></li>
+            <li class="nav-item">
+              {% if current_user.role == 'admin' %}
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}" data-i18n="nav_dashboard">Dashboard</a>
+              {% elif current_user.role == 'technician' %}
+                <a class="nav-link" href="{{ url_for('technician.dashboard') }}" data-i18n="nav_dashboard">Dashboard</a>
+              {% else %}
+                <a class="nav-link" href="{{ url_for('citizen.dashboard') }}" data-i18n="nav_dashboard">Dashboard</a>
+              {% endif %}
+            </li>
+            {% if current_user.role == 'citizen' %}
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('citizen.report_fault') }}" data-i18n="nav_report">Report Fault</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('citizen.track_complaint') }}" data-i18n="btn_track_ticket">Track Ticket</a>
+              </li>
+            {% elif current_user.role == 'admin' %}
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('poles_qr.manage_poles') }}" data-i18n="nav_poles">Poles</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('poles_qr.qr_codes') }}" data-i18n="nav_qrs">QR Codes</a>
+              </li>
             {% endif %}
-            <li class="nav-item">
-              <span class="nav-link text-info">{{ current_user.name }} ({{ current_user.role }})</span>
-            </li>
-            <li class="nav-item">
-              <a class="btn btn-outline-light btn-sm" href="{{ url_for('public.logout') }}">Logout</a>
-            </li>
           {% else %}
             <li class="nav-item">
-              <a class="btn btn-outline-light btn-sm" href="{{ url_for('public.login') }}">Login</a>
+              <a class="nav-link" href="{{ url_for('public.login') }}" data-i18n="btn_login">Login</a>
             </li>
             <li class="nav-item">
-              <a class="btn btn-warning btn-sm" href="{{ url_for('public.register') }}">Register</a>
+              <a class="nav-link" href="{{ url_for('public.register') }}" data-i18n="btn_citizen_register">Citizen Register</a>
             </li>
           {% endif %}
         </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="btn btn-sm btn-outline-info"
+            aria-label="Toggle dark or light theme"
+          >
+            Dark Mode
+          </button>
+          <button type="button" id="langToggleBtn" class="btn btn-sm btn-outline-light" data-i18n="lang_toggle">
+            ಕನ್ನಡ
+          </button>
+          {% if current_user %}
+            <span class="navbar-text text-light small mx-1">
+              {{ current_user.name }}
+            </span>
+            <a class="btn btn-sm btn-outline-warning" href="{{ url_for('public.logout') }}" data-i18n="btn_logout">
+              Logout
+            </a>
+          {% endif %}
+        </div>
       </div>
     </div>
   </nav>
 
-  <main class="container mb-5">
+  <main class="container pb-5">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        {% for category, msg in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ msg }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         {% endfor %}
       {% endif %}
@@ -70,7 +204,30 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  {% block scripts %}{% endblock %}
+  <script>
+    (function () {
+      const themeBtn = document.getElementById("themeToggleBtn");
+
+      function updateThemeButtonLabel(theme) {
+        if (!themeBtn) return;
+        themeBtn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      }
+
+      const initialTheme = document.documentElement.getAttribute("data-bs-theme") || "light";
+      updateThemeButtonLabel(initialTheme);
+
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const current = document.documentElement.getAttribute("data-bs-theme") || "light";
+          const next = current === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-bs-theme", next);
+          localStorage.setItem("app_theme", next);
+          updateThemeButtonLabel(next);
+        });
+      }
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  {% block scripts_extra %}{% endblock %}
 </body>
 </html>

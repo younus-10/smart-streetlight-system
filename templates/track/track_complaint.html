@@ -2,6 +2,14 @@
 
 {% block title %}Track Complaint — Smart Street Light System{% endblock %}
 
+{% block head_extra %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  crossorigin=""
+/>
+{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-8">
@@ -26,10 +34,11 @@
     </div>
 
     {% if complaint %}
+      {% set display_code = complaint.complaint_id or complaint.ticket_code %}
       <div class="card shadow-sm p-4 bg-white">
         <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
           <div>
-            <h4 class="fw-bold mb-1">Ticket: <code>{{ complaint.ticket_code }}</code></h4>
+            <h4 class="fw-bold mb-1">Ticket: <code>{{ display_code }}</code></h4>
             <div class="text-muted small">
               Pole <strong>{{ complaint.pole_id }}</strong> — {{ complaint.area_name or "Unknown Area" }}
               {% if complaint.landmark %}({{ complaint.landmark }}){% endif %}
@@ -60,7 +69,14 @@
             <div><strong>Reported By:</strong> {{ complaint.citizen_name or "Citizen" }}</div>
           </div>
           <div class="col-md-6">
-            <div><strong>GPS:</strong> {{ complaint.latitude or "-" }}, {{ complaint.longitude or "-" }}</div>
+            <div>
+              <strong>GPS:</strong>
+              {% if complaint.latitude is not none and complaint.longitude is not none %}
+                {{ complaint.latitude }}, {{ complaint.longitude }}
+              {% else %}
+                -, -
+              {% endif %}
+            </div>
             <div><strong>Created:</strong> {{ complaint.created_at }}</div>
             <div><strong>Updated:</strong> {{ complaint.updated_at }}</div>
           </div>
@@ -110,7 +126,11 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block scripts_extra %}
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  crossorigin=""
+></script>
 {% if complaint and complaint.latitude is not none and complaint.longitude is not none %}
 <script>
   (function () {
@@ -125,6 +145,7 @@
         .addTo(map)
         .bindPopup("<strong>{{ complaint.pole_id }}</strong><br>{{ complaint.area_name or '' }}")
         .openPopup();
+      setTimeout(() => map.invalidateSize(), 150);
     }
   })();
 </script>
