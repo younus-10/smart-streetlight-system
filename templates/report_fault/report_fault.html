@@ -16,149 +16,82 @@
     <div class="card shadow-sm p-4 bg-white">
       <h2 class="fw-bold mb-1">Report a Streetlight Fault</h2>
       <p class="text-muted mb-4">
-        Select an existing pole or pin a new pole at your current location.
+        Select a registered pole or type a Pole ID, pick the issue, and optionally attach a photo and GPS location.
       </p>
 
       <form method="POST" enctype="multipart/form-data">
-        {% set force_new_pole = (poles|length == 0) %}
-
-        <div class="form-check form-switch mb-3">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Pole ID</label>
           <input
-            class="form-check-input"
-            type="checkbox"
-            role="switch"
-            id="addNewPoleToggle"
-            name="add_new_pole"
-            value="1"
-            {% if force_new_pole or request.form.get('add_new_pole') == '1' %}checked{% endif %}
-            {% if force_new_pole %}disabled{% endif %}
+            type="text"
+            name="pole_id"
+            list="pole-list"
+            class="form-control"
+            value="{{ selected_pole or '' }}"
+            placeholder="e.g. SL-001"
+            required
           />
-          <label class="form-check-label fw-semibold" for="addNewPoleToggle">
-            Add New Pole at My Current Location
-            {% if force_new_pole %}
-              <span class="badge bg-info text-dark ms-1">Required (No poles registered yet)</span>
-            {% endif %}
-          </label>
-          {% if force_new_pole %}
-            <input type="hidden" name="add_new_pole" value="1" />
-          {% endif %}
+          <datalist id="pole-list">
+            {% for pole in poles %}
+              <option value="{{ pole.pole_id }}">{{ pole.area_name or pole.area }} ({{ pole.landmark or pole.address or 'Pole' }})</option>
+            {% endfor %}
+          </datalist>
+          <div class="form-text">Tip: Click the box to pick from existing poles or type a Pole ID directly.</div>
         </div>
 
-        <div id="existingPoleSection" class="mb-3 {% if force_new_pole or request.form.get('add_new_pole') == '1' %}d-none{% endif %}">
-          <label for="poleSelect" class="form-label fw-semibold">Existing Pole ID</label>
-          <select id="poleSelect" name="pole_id" class="form-select">
-            <option value="">-- Choose a Pole --</option>
-            {% for p in poles %}
-              <option
-                value="{{ p.pole_id }}"
-                {% if selected_pole == p.pole_id or request.form.get('pole_id') == p.pole_id %}selected{% endif %}
-              >
-                {{ p.pole_id }} — {{ p.area }} ({{ p.address }})
-              </option>
-            {% endfor %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fault Type</label>
+          <select name="fault_type" class="form-select" required>
+            <option value="">-- Select Fault Type --</option>
+            <option value="Light Off">Light Off</option>
+            <option value="Flickering">Flickering</option>
+            <option value="Daytime On">Daytime On</option>
+            <option value="Exposed Wire">Exposed Wire</option>
+            <option value="Light Off / Not Glowing">Light Off / Not Glowing</option>
+            <option value="Dim Light">Dim Light</option>
+            <option value="Damaged Pole / Wiring">Damaged Pole / Wiring</option>
+            <option value="Sparking / Short Circuit">Sparking / Short Circuit</option>
+            <option value="Other">Other</option>
           </select>
         </div>
 
-        <div id="newPoleGpsSection" class="border rounded p-3 mb-3 bg-light {% if not (force_new_pole or request.form.get('add_new_pole') == '1') %}d-none{% endif %}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Description (Optional)</label>
+          <textarea name="description" rows="3" class="form-control" placeholder="Any extra details about the pole or area..."></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fault Photo (Optional)</label>
+          <input type="file" name="fault_photo" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+        </div>
+
+        <div class="border rounded p-3 mb-4 bg-light">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <span class="fw-semibold">Pole Location (GPS or Click Map to Pin)</span>
-            <button type="button" id="detectLocationBtn" class="btn btn-sm btn-primary">
-              Use My Current Location
-            </button>
+            <button type="button" id="gps-btn" class="btn btn-outline-info btn-sm">Capture Current GPS</button>
           </div>
-          <div id="gpsStatusText" class="small text-muted mb-2">
-            Click "Use My Current Location" or click/drag the pin directly on the map below.
+          <div id="gps-status" class="small text-muted mb-2">
+            If skipped, the pole's saved coordinates are used—or tap/click anywhere on the Mangalore map to drop a pin.
           </div>
 
           <div id="report-pin-map" class="rounded border mb-3" style="height: 240px;"></div>
 
-          <div class="row g-2 mb-2">
+          <div class="row g-3">
             <div class="col-md-6">
-              <label for="latitudeInput" class="form-label small fw-semibold">Latitude</label>
-              <input
-                type="text"
-                id="latitudeInput"
-                name="latitude"
-                class="form-control form-control-sm"
-                placeholder="e.g. 12.914100"
-                value="{{ request.form.get('latitude', '') }}"
-              />
+              <label for="latitude" class="form-label fw-semibold">Latitude</label>
+              <input type="text" id="latitude" name="latitude" class="form-control" placeholder="e.g. 12.914100" />
             </div>
             <div class="col-md-6">
-              <label for="longitudeInput" class="form-label small fw-semibold">Longitude</label>
-              <input
-                type="text"
-                id="longitudeInput"
-                name="longitude"
-                class="form-control form-control-sm"
-                placeholder="e.g. 74.856000"
-                value="{{ request.form.get('longitude', '') }}"
-              />
-            </div>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-md-5">
-              <label for="areaInput" class="form-label small fw-semibold">Area / Locality</label>
-              <input
-                type="text"
-                id="areaInput"
-                name="area"
-                class="form-control form-control-sm"
-                placeholder="e.g. Hampankatta / Mangalore"
-                value="{{ request.form.get('area', '') }}"
-              />
-            </div>
-            <div class="col-md-7">
-              <label for="addressInput" class="form-label small fw-semibold">Street Address / Landmark</label>
-              <input
-                type="text"
-                id="addressInput"
-                name="address"
-                class="form-control form-control-sm"
-                placeholder="e.g. Near Clock Tower, Mangalore"
-                value="{{ request.form.get('address', '') }}"
-              />
+              <label for="longitude" class="form-label fw-semibold">Longitude</label>
+              <input type="text" id="longitude" name="longitude" class="form-control" placeholder="e.g. 74.856000" />
             </div>
           </div>
         </div>
 
-        <div class="mb-3">
-          <label for="faultTypeSelect" class="form-label fw-semibold">Fault Type</label>
-          <select id="faultTypeSelect" name="fault_type" class="form-select" required>
-            <option value="">-- Select Fault Type --</option>
-            {% for ft in ["Light Off / Not Glowing", "Flickering Light", "Dim Light", "Damaged Pole / Wiring", "Sparking / Short Circuit", "Other"] %}
-              <option value="{{ ft }}" {% if request.form.get('fault_type') == ft %}selected{% endif %}>
-                {{ ft }}
-              </option>
-            {% endfor %}
-          </select>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Submit Fault Report</button>
+          <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
         </div>
-
-        <div class="mb-3">
-          <label for="descriptionInput" class="form-label fw-semibold">Description</label>
-          <textarea
-            id="descriptionInput"
-            name="description"
-            rows="3"
-            class="form-control"
-            placeholder="Describe the fault..."
-          >{{ request.form.get('description', '') }}</textarea>
-        </div>
-
-        <div class="mb-4">
-          <label for="faultPhotoInput" class="form-label fw-semibold">Fault Photo (Optional)</label>
-          <input
-            type="file"
-            id="faultPhotoInput"
-            name="fault_photo"
-            class="form-control"
-            accept=".png,.jpg,.jpeg,.webp,image/*"
-          />
-        </div>
-
-        <button type="submit" class="btn btn-primary px-4">Submit Fault Report</button>
-        <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
       </form>
     </div>
   </div>
@@ -172,43 +105,16 @@
 ></script>
 <script>
   (function () {
-    const toggle = document.getElementById("addNewPoleToggle");
-    const existingSection = document.getElementById("existingPoleSection");
-    const newPoleSection = document.getElementById("newPoleGpsSection");
-    const detectBtn = document.getElementById("detectLocationBtn");
-    const statusText = document.getElementById("gpsStatusText");
-    const latInput = document.getElementById("latitudeInput");
-    const lonInput = document.getElementById("longitudeInput");
-    const areaInput = document.getElementById("areaInput");
-    const addressInput = document.getElementById("addressInput");
+    const gpsBtn = document.getElementById("gps-btn");
+    const statusEl = document.getElementById("gps-status");
+    const latInput = document.getElementById("latitude");
+    const lonInput = document.getElementById("longitude");
 
     // Default center: Mangalore, Karnataka
     const DEFAULT_LAT = 12.9141;
     const DEFAULT_LON = 74.8560;
     let map = null;
     let pinMarker = null;
-
-    async function reverseFill(lat, lon) {
-      try {
-        const resp = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`,
-          { headers: { Accept: "application/json" } }
-        );
-        if (!resp.ok) return;
-        const data = await resp.json();
-        const addr = data.address || {};
-        const road = addr.road || addr.pedestrian || addr.footway || "";
-        const house = addr.house_number || "";
-        const locality =
-          addr.suburb || addr.neighbourhood || addr.city_district || addr.city || addr.town || "Mangalore";
-
-        areaInput.value = locality;
-        const fullStreet = [house, road].filter(Boolean).join(" ") || data.display_name || "";
-        if (fullStreet) {
-          addressInput.value = fullStreet.split(",").slice(0, 2).join(",").trim();
-        }
-      } catch (_) {}
-    }
 
     function setPin(lat, lon, panMap = true) {
       const fLat = Number(lat).toFixed(6);
@@ -222,9 +128,8 @@
           pinMarker.on("dragend", function (e) {
             const pos = e.target.getLatLng();
             setPin(pos.lat, pos.lng, false);
-            reverseFill(pos.lat, pos.lng);
-            statusText.textContent = `Pinned location: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
-            statusText.className = "small text-success mb-2";
+            statusEl.textContent = `Pinned location: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`;
+            statusEl.className = "small text-success mb-2";
           });
         } else {
           pinMarker.setLatLng([Number(fLat), Number(fLon)]);
@@ -249,9 +154,8 @@
 
       map.on("click", function (e) {
         setPin(e.latlng.lat, e.latlng.lng, false);
-        reverseFill(e.latlng.lat, e.latlng.lng);
-        statusText.textContent = `Pinned location: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
-        statusText.className = "small text-success mb-2";
+        statusEl.textContent = `Pinned location: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+        statusEl.className = "small text-success mb-2";
       });
 
       if (latInput.value && lonInput.value) {
@@ -260,48 +164,46 @@
       setTimeout(() => map.invalidateSize(), 150);
     }
 
-    function syncPoleMode() {
-      if (!toggle || !existingSection || !newPoleSection) return;
-      const isNew = toggle.checked || toggle.disabled;
-      existingSection.classList.toggle("d-none", isNew);
-      newPoleSection.classList.toggle("d-none", !isNew);
-      if (isNew) {
-        initPinMap();
-        if (map) setTimeout(() => map.invalidateSize(), 150);
+    initPinMap();
+
+    if (gpsBtn) {
+      function onGeoSuccess(pos, label) {
+        setPin(pos.coords.latitude, pos.coords.longitude, true);
+        statusEl.textContent = `${label}: ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)} (drag pin or tap map to adjust)`;
+        statusEl.className = "small text-success mb-2";
+        gpsBtn.disabled = false;
       }
-    }
 
-    if (toggle) {
-      toggle.addEventListener("change", syncPoleMode);
-      syncPoleMode();
-    }
-
-    if (detectBtn) {
-      detectBtn.addEventListener("click", function () {
+      gpsBtn.addEventListener("click", function () {
         if (!navigator.geolocation) {
-          statusText.textContent = "Browser geolocation unavailable. Click on the Mangalore map below to drop a pin.";
-          statusText.className = "small text-danger mb-2";
+          statusEl.textContent = "Geolocation not supported in this browser; tap the map or pole coordinates will be used.";
+          statusEl.className = "small text-warning mb-2";
           return;
         }
 
-        detectBtn.disabled = true;
-        statusText.textContent = "Fetching current GPS coordinates...";
-        statusText.className = "small text-info mb-2";
+        gpsBtn.disabled = true;
+        statusEl.textContent = "Fetching GPS coordinates...";
+        statusEl.className = "small text-info mb-2";
 
         navigator.geolocation.getCurrentPosition(
-          async function (pos) {
-            setPin(pos.coords.latitude, pos.coords.longitude, true);
-            await reverseFill(pos.coords.latitude, pos.coords.longitude);
-            statusText.textContent = `Location captured: ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)} (drag pin or click map to fine-tune)`;
-            statusText.className = "small text-success mb-2";
-            detectBtn.disabled = false;
+          function (pos) {
+            onGeoSuccess(pos, "GPS captured");
           },
-          function (err) {
-            statusText.textContent = `GPS blocked/unavailable (${err.message}). Click anywhere on the Mangalore map below to pin your pole.`;
-            statusText.className = "small text-warning mb-2";
-            detectBtn.disabled = false;
+          function () {
+            statusEl.textContent = "High-accuracy GPS timed out—trying fast network location...";
+            navigator.geolocation.getCurrentPosition(
+              function (pos) {
+                onGeoSuccess(pos, "Approximate location captured");
+              },
+              function () {
+                statusEl.textContent = "Location permission denied/unavailable; tap the map or pole coordinates will be used.";
+                statusEl.className = "small text-warning mb-2";
+                gpsBtn.disabled = false;
+              },
+              { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+            );
           },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
         );
       });
     }
